@@ -2,7 +2,7 @@
 
 ImageGenで原画、作監修正、中割りを描き、24fpsの短いアニメに仕上げるためのCodexスキルです。絵を何枚描くか、どの絵を何コマ見せるかを分けて決めます。線撮りの段階で動きを比べ、彩色後に顔の輪郭や地色、髪の反射を検査します。
 
-[スキル本体](skills/tv-anime-24fps/SKILL.md) ・ [制作工程と出典](skills/tv-anime-24fps/references/sources.md) ・ [振り向きと頷きの検証](reports/turn-nod.md)
+[スキル本体](skills/tv-anime-24fps/SKILL.md) ・ [制作工程と出典](skills/tv-anime-24fps/references/sources.md) ・ [振り向きと頷きの検証](reports/turn-nod.md) ・ [固定セルと撮影倍率の比較](reports/fixed-cel.md)
 
 ## 導入
 
