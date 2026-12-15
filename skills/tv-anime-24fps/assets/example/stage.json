@@ -1,0 +1,23 @@
+{
+  "size": [320, 180], "fps": 24, "frames": 120,
+  "plates": {
+    "wide": ["plate.png", 0, 0],
+    "look": ["plate.png", 0, 0, 320, 180]
+  },
+  "sheets": {"A": ["sheet.png", 5, 1], "G": ["shade.png", 1, 1]},
+  "ground": {"sheet": "G", "opacity": 55},
+  "cels": {
+    "W1": {"plate":"wide", "source":["A",1], "at":[130,40], "pins":[["foot",40,99]], "shade":[[1,140,130]]},
+    "W2": {"plate":"wide", "source":["A",2], "at":[130,40], "pins":[["foot",40,99]], "shade":[[1,140,130]]},
+    "T1": {"plate":"look", "source":["A",3], "at":[120,50], "pins":[]},
+    "T7": {"plate":"look", "source":["A",4], "at":[120,50], "pins":[]},
+    "L12":{"plate":"look", "source":["A",5], "at":[120,50], "pins":[]}
+  },
+  "exposures": [
+    [1,24,"W1","遠景・待ち"],
+    [25,50,"W2","遠景・気づき"],
+    [51,64,"T1","寄り・視線"],
+    [65,65,"T7","寄り・通過"],
+    [66,120,"L12","寄り・止め"]
+  ]
+}

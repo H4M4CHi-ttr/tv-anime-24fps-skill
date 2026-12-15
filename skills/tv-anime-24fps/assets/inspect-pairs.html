@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>顔の大きさと色の変化 ｜ 24 fps 作画検査</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1925;--panel:#182837;--stroke:#354a5d;--paper:#f5f6f6;--muted:#b2c4d1;--a:#80e6cf;--hot:#ffb263;--blue:#5ba6d7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP","Yu Gothic",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1580px;margin:auto;padding:24px clamp(14px,3.2vw,48px) 46px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(21px,2.2vw,29px);letter-spacing:.015em}
+h2{font-size:17px}
+h3{font-size:14px;font-weight:500;color:var(--muted)}
+small,.hint{font-size:12px;color:var(--muted)}
+.top,.row,.spread,.tools,.tabs,figcaption{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top,.spread,figcaption{justify-content:space-between}
+.top{align-items:flex-end;gap:15px;margin-bottom:13px}
+.kicker{color:var(--a);font-size:12px;font-weight:600;letter-spacing:.13em}
+button,select{appearance:none;cursor:pointer;border:1px solid var(--stroke);color:var(--paper);background:var(--panel);font:inherit;padding:7px 12px;border-radius:6px}
+select{appearance:auto}
+button:hover,select:hover{border-color:var(--a)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--a);color:#0e2631;border-color:var(--a);font-weight:650}
+button:disabled{opacity:.45;cursor:default}
+input{accent-color:var(--a)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+.overview{border-top:1px solid var(--stroke);padding:12px 0 9px;color:var(--muted)}
+.overview b{color:var(--paper);font-size:15px}
+#counts{display:flex;gap:6px 20px;flex-wrap:wrap}
+#pos{font-size:clamp(21px,2vw,28px);font-weight:650;letter-spacing:.02em}
+#nav{margin:14px 0 12px}
+#tip{color:var(--a);font-size:13px}
+#chart{display:flex;gap:0;padding:0;margin:5px 0 0;align-items:stretch;height:53px}
+#chart button{display:flex;flex:1 1 0;flex-direction:column;justify-content:end;min-width:0;padding:1px;border:0;border-right:1px solid var(--bg);background:#1c3143;border-radius:0}
+#chart i{width:100%;display:block;height:48%;margin:1px 0;background:linear-gradient(to top, var(--bar) var(--h),transparent var(--h))}
+#chart .hold{background:#132230}
+#chart .focus{outline:2px solid white;z-index:1}
+#chart .pulse{box-shadow:inset 0 4px #ed85b0}
+#chart button:hover{background:#456176}
+#ticks{display:flex;position:relative;height:15px;font:11px/1.5 monospace;color:var(--muted)}
+#ticks span{position:absolute;transform:translateX(-50%)}
+#scrub{flex:1;min-width:70px;max-width:220px}
+#pics,.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+figure{border-radius:8px;overflow:hidden;background:var(--panel)}
+figcaption{font-weight:600;padding:8px 12px;min-height:40px}
+figcaption small{font-weight:400;font-size:12px}
+canvas{display:block;width:100%;height:auto;cursor:crosshair;background:#080f18;touch-action:pan-y}
+#pics.large{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tools{justify-content:space-between;margin-top:10px}
+.tools{gap:7px}
+.tools button,.tools select,#refs button,.compact{font-size:13px;padding:5px 9px;min-height:33px}
+.legend,.legend span{display:flex;align-items:center;gap:6px}
+.legend{gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px}
+#probe{font-size:13px;color:var(--muted);margin:7px 0 11px;min-height:21px}
+.stats article{padding:13px 15px;background:#162635;border-radius:8px}
+.stats strong{display:block;font-size:clamp(17px,1.9vw,24px);letter-spacing:.01em}
+.stats small{display:block}
+.hot{color:var(--hot)}
+.cool{color:var(--a)}
+.refbox{border-block:1px solid var(--stroke);margin-top:16px;padding:13px 0;display:flex;flex-direction:column;gap:10px}
+#pulses:empty,#near:empty,#refs:empty{display:none}
+details{margin-top:18px;color:var(--muted)}
+details p{max-width:78em;margin:8px 0}
+summary{color:var(--paper);cursor:pointer}
+.err{padding:18px;background:#49252d}
+code{word-break:break-all}
+[hidden]{display:none!important}
+#duel{border-color:var(--a);color:var(--a)}
+dialog{max-width:min(96vw,1350px);width:96vw;max-height:96vh;border:1px solid var(--stroke);border-radius:14px;background:var(--bg);color:var(--paper);padding:18px;overflow:auto}
+dialog::backdrop{background:#040910df}
+#parallel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 13px}
+#parallel select{max-width:100%;min-width:0}
+#parallel figcaption{gap:4px;padding:6px 8px}
+#parallel canvas{cursor:default}
+#readhead{min-width:95px;flex:1}
+#round{font-size:20px;font-weight:650}
+#bound{font-size:13px;color:var(--muted)}
+#bound input{background:var(--panel);border:1px solid var(--stroke);padding:5px;border-radius:5px;color:var(--paper);font:inherit;width:67px}
+#play{background:var(--a);color:#0c2530;font-weight:700;min-width:80px}
+#duoStatus{color:var(--a);min-height:22px;margin-top:9px}
+#bound{margin-top:12px}
+@media(max-width:760px){dialog{padding:10px}#parallel{gap:6px}#parallel figcaption{padding:5px}#parallel select{padding:3px 2px;font-size:12px;width:100%}#duo .row{gap:5px}#duo h2{font-size:15px}#duo button{font-size:12px}#round{font-size:17px}}
+@media(max-width:1020px){#pics,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#pics.large{grid-template-columns:1fr}main{padding-top:14px}#chart{height:46px}}
+@media(max-width:590px){.tools{gap:6px}body{font-size:13px}button{padding:7px 9px}
+main{padding-inline:10px}#pics,.stats{gap:6px}figcaption{padding:7px;font-size:12px;gap:3px;min-height:39px}
+figcaption small{font-size:10px}#chart button{padding:0}#nav{gap:6px}#nav button{padding:6px 8px}
+#scrub{max-width:none}.stats article{padding:9px}.stats small{font-size:11px}#chart .focus{outline-width:1px}
+.tools button,.tools select,#refs button{font-size:12px}.overview{font-size:12px}.legend{font-size:12px;gap:8px}#probe{font-size:11px}}
+</style>
+<main>
+<header class="top">
+<div><div class="kicker">作画検査　 /　24 FPS</div><h1>顔の大きさと色の変化</h1></div>
+<nav id="tabs" aria-label="比較する版"></nav>
+</header>
+<section class="overview spread"><div id="counts"></div><div class="row"><span class="hint" id="scope"></span><button id="duel" class="compact">2版を並べて再生</button></div></section>
+<div class="spread">
+<div class="row"><nav aria-label="グラフの切り替え"><button id="colors" class="compact" aria-pressed="true">色の差</button><button id="sizes" class="compact" aria-pressed="false">寸法の差</button></nav>
+<div class="legend" id="graphLegend"></div></div>
+<small id="scale"></small>
+</div>
+<div id="chart" aria-label="隣接コマごとの変化率"></div><div id="ticks"></div>
+<div id="nav" class="spread">
+<div class="row"><span id="pos" aria-live="polite"></span><span id="tip"></span></div>
+<div class="row"><button id="prev" aria-label="前の組">← 前</button>
+<input id="scrub" type="range" step="1" aria-label="後のコマ番号">
+<button id="next" aria-label="次の組">次 →</button>
+<label><input id="skip" type="checkbox" checked> 止めを飛ばす</label>
+<button id="warn" class="compact">次の広い変化</button></div>
+</div>
+<p id="error" role="alert" hidden></p>
+<div id="pics">
+<figure><figcaption><span id="nameA">前</span><small id="timeA"></small></figcaption><canvas id="a" aria-label="前のコマの原寸領域"></canvas></figure>
+<figure><figcaption><span id="nameB">後</span><small id="timeB"></small></figcaption><canvas id="b" aria-label="後のコマの原寸領域"></canvas></figure>
+<figure><figcaption><span>全画素の差</span><small id="rawLabel"></small></figcaption><canvas id="diff" aria-label="全画素の絶対差"></canvas></figure>
+<figure><figcaption><span id="matLabel">共通する色面</span><small id="matHint"></small></figcaption><canvas id="mat" aria-label="領域別の差分"></canvas></figure>
+</div>
+<div id="tools" class="tools">
+<div class="legend" id="legend"></div>
+<div class="tools">
+<label>差分の強調 <select id="gain"><option>1</option><option>4</option><option selected>12</option><option>24</option></select> 倍</label>
+<select id="mode" aria-label="領域の切り替え"><option value="0">肌と髪</option><option value="1">肌だけ</option><option value="2">髪だけ</option><option value="3">肌の輪郭</option></select>
+<button id="guides" aria-pressed="false">寸法線</button><button id="zoom" aria-pressed="false">拡大</button>
+</div></div>
+<div id="probe">絵や差分を指すと、同じ位置のRGB値を表示します。</div>
+<div class="stats" id="stats"></div>
+<section class="refbox"><div id="near" class="row"></div><div id="refs" class="row"></div><div id="pulses" class="row"></div></section>
+<details><summary>差分の読み方と検査条件</summary><div id="how"></div></details>
+</main>
+<dialog id="duo" aria-labelledby="duoTitle">
+<div class="spread"><h2 id="duoTitle">同じ時刻の絵を比較</h2><button class="compact" id="duoClose">閉じる</button></div>
+<p class="hint">検査範囲のみ・無音　左右キーで1コマずつ移動。下のボタンで選んだ版の差分に戻れます。</p>
+<div id="parallel">
+<figure><figcaption><select id="leftShot" aria-label="左の版"></select><small id="leftID"></small></figcaption><canvas id="leftPicture" aria-label="左の版の検査範囲"></canvas></figure>
+<figure><figcaption><select id="rightShot" aria-label="右の版"></select><small id="rightID"></small></figcaption><canvas id="rightPicture" aria-label="右の版の検査範囲"></canvas></figure>
+</div>
+<div class="row"><span id="round"></span><button id="play">再生</button><button id="backOne" aria-label="前の1コマ">←</button><button id="advanceOne" aria-label="次の1コマ">→</button>
+<input id="readhead" type="range" step="1" aria-label="比較位置">
+<select id="speed" aria-label="比較速度"><option value="24">等速</option><option value="12">1/2倍速</option><option value="6">1/4倍速</option></select></div>
+<div id="bound" class="spread">
+<div class="row"><label>開始 <input id="lo" type="number" step="1"></label><label>終了 <input id="hi" type="number" step="1"></label><button id="rangeAll" class="compact">全区間</button><label><input type="checkbox" id="loop" checked> 繰り返す</label></div>
+<div class="row"><button id="inspectLeft" class="compact">左の差分へ</button><button id="inspectRight" class="compact">右の差分へ</button></div>
+</div>
+<div id="duoStatus" role="status"></div><p class="hint">1枚ずつ順に表示します。端末が追いつかない場合は再生が遅れます。音と実際の速度は本編で確認してください。</p>
+</dialog>
+<script type="application/json" id="data">__PAIR_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {c,shots,assets}=JSON.parse($('data').textContent);
+$('data').remove();
+const [x0,y0,w,h]=c.region,[first,last]=c.frames,N=w*h;
+let s=shots[0],pair,cache=new Map(),a,b,serial=0,sizes=false;
+const str=x=>x==null?'—':String(x);
+const pad=n=>String(n).padStart(2,'0');
+const pct=x=>x==null?'未計測':(x*100).toFixed(1)+'%';
+const sign=x=>x==null?'—':x>0?'+'+x:str(x);
+const rgb=x=>Array.from(x,sign).join(' / ');
+const frame=i=>s.frames[i-first];
+const at=i=>s.pairs[i-first];
+const flag=p=>p.skin_wide||p.hair_wide;
+const alertFor=p=>sizes?p.check_size:flag(p);
+const deltaPct=n=>n==null?'未計測':sign(Number((n*100).toFixed(1)))+'%';
+const pulse=t=>t.skin_pulse||t.hair_pulse;
+const jump=i=>{if(i>=first&&i<last)show(at(i))};
+const btn=(el,text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;el.append(b);return b};
+function pressed(node,yes){node.setAttribute('aria-pressed',String(yes))}
+const toggle=id=>$(id).getAttribute('aria-pressed')==='true';
+const byId=p=>p.b-first-1;
+function message(msg){const e=$('error');e.textContent=msg;e.hidden=!msg;e.className=msg?'err':''}
+function setup(shot,old){
+ s=shot;
+ [...$('tabs').children].forEach((b,i)=>pressed(b,shots[i]===s));
+ const t=s.info;
+ const stat=(label,m)=>'<span>'+label+' <b>'+m.wide+' / '+m.valid+'</b> 組'+(m.unmeasured?'　未計測 '+m.unmeasured+' 組':'')+'</span>';
+ $('counts').innerHTML='<span>画面が変わる所 <b>'+t.changes+'</b> 組</span>'+stat('肌の広い変化',t.skin)+stat('髪の広い変化',t.hair)+
+    '<span>寸法の確認 <b>'+t.check_size+' / '+(t.changes-t.size_unknown)+'</b> 組'+(t.size_unknown?'　未計測 '+t.size_unknown+' 組':'')+'</span>';
+ $('scope').textContent='対象 '+first+'〜'+last+' コマ　同一 '+t.identical+' 組';
+ const extent=sizes?shots.reduce((peak,t)=>t.pairs.reduce((max,p)=>Math.max(max,Math.abs(p.face_px_change||0),Math.abs(p.head_px_change||0)),peak),4*c.size_fraction):1;
+ const legend=[['var(--a)','上段　'+(sizes?'顔幅':'肌')],['var(--blue)','下段　'+(sizes?'頭の高さ':'髪')],['var(--hot)',sizes?pct(c.size_fraction)+' 以上の増減':'広い変化']];
+ if(!sizes)legend.push(['#ed85b0','一時的な変化']);
+ $('graphLegend').innerHTML=legend.map(([color,text])=>'<span><i style="background:'+color+'"></i>'+text+'</span>').join('');
+ $('scale').textContent=(sizes?'変化の絶対値　最大目盛 '+pct(extent):'変わった画素の割合')+'　棒でコマを選択';
+ pressed($('colors'),!sizes);pressed($('sizes'),sizes);
+ const graph=$('chart'),ticks=$('ticks'),refs=$('refs'),pulses=$('pulses'),near=$('near');
+ graph.replaceChildren();ticks.replaceChildren();refs.replaceChildren();pulses.replaceChildren();near.replaceChildren();
+ const active=s.triples.filter(pulse), peaks=new Set(active.map(t=>t.b));
+ s.pairs.forEach((p,j)=>{
+   const bar=btn(graph,'',()=>show(p));
+   const values=sizes?'幅 '+deltaPct(p.face_px_change)+'　高さ '+deltaPct(p.head_px_change):'肌 '+pct(p.skin_fraction)+'　髪 '+pct(p.hair_fraction);
+   const title=p.a+' → '+p.b+'　'+(p.same?'同一画面':values);
+   bar.title=title;bar.setAttribute('aria-label',title);
+   if(p.same)bar.classList.add('hold');
+   if(!sizes&&peaks.has(p.b))bar.classList.add('pulse');
+   for(const k of (sizes?['face_px','head_px']:['skin','hair'])){
+     const v=p[k+(sizes?'_change':'_fraction')],m=document.createElement('i');
+     const hot=sizes?Math.abs(v)>=c.size_fraction:p[k+'_wide'];
+     m.style.setProperty('--bar',hot?'var(--hot)':k==='skin'||k==='face_px'?'var(--a)':'var(--blue)');
+     m.style.setProperty('--h',(Math.abs(v||0)*100/extent)+'%');
+     if(v==null)m.style.background='repeating-linear-gradient(135deg,#49627a 0 1px,transparent 1px 4px)';
+     bar.append(m)
+   }
+   if(p.b%Math.max(1,Math.ceil(s.pairs.length/10/5)*5)===0||s.pairs.length<=8){
+     const z=document.createElement('span');z.textContent=p.b;
+     z.style.left=(100*(j+.5)/s.pairs.length)+'%';ticks.append(z);
+   }
+ });
+ if(t.near.total){
+   const n=t.near;
+   near.append('肌の形が近い組での広い変化　'+n.flagged+' / '+n.valid+' 組'+(n.total>n.valid?'（ほか '+(n.total-n.valid)+' 組は一部未計測）':''));
+   for(const p of s.pairs.filter(p=>!p.same&&p.near&&flag(p)&&p.skin_wide!==null&&p.hair_wide!==null))
+     btn(near,p.a+' → '+p.b,()=>show(p));
+ }
+ if(s.refs.length){
+   refs.append('離れたコマを比較');
+   s.refs.forEach(p=>btn(refs,p.a+' → '+p.b,()=>show(p)));
+ }
+ if(active.length){
+   pulses.append('色が跳ねて戻る箇所');
+   active.forEach(t=>{let label=[t.a,t.b,t.c].join(' → ');
+     for(const k of ['skin','hair'])if(t[k+'_pulse'])label+='　'+(k==='skin'?'肌':'髪')+' '+t[k+'_channel']+' '+sign(t[k+'_out'])+' / '+sign(t[k+'_back']);
+     btn(pulses,label,()=>jump(t.b-1))});
+ }else pulses.append('判定できた範囲では、1枚だけ色が跳ねて戻る箇所は検出されませんでした。');
+ $('warn').disabled=!s.pairs.some(alertFor);
+ $('warn').textContent=sizes?'次の寸法差':'次の広い変化';
+ const keep=old&&(old.b-old.a===1?at(old.a):s.refs.find(p=>p.a===old.a&&p.b===old.b));
+ show(keep||s.pairs.find(alertFor)||s.pairs.find(p=>!p.same)||at(first));
+}
+async function pixels(key){
+ if(cache.has(key))return cache.get(key);
+ const packed=Uint8Array.from(atob(assets[key]),ch=>ch.charCodeAt(0));
+ const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'));
+ const values=new Uint8Array(await new Response(stream).arrayBuffer());
+ if(values.length!==4*N)throw new Error('データ長が一致しません。');
+ if(cache.size>=8)cache.delete(cache.keys().next().value);
+ cache.set(key,values);
+ return values;
+}
+function seek(direction,alerts=false){
+ const options=s.pairs.filter(p=>alerts?alertFor(p):!$('skip').checked||!p.same);
+ if(!options.length)return;
+ const found=direction===1?options.find(p=>p.b>pair.b):options.slice().reverse().find(p=>p.b<pair.b);
+ show(found||(direction===1?options[0]:options[options.length-1]));
+}
+async function show(p){
+ pair=p;const run=++serial;
+ const neighbor=pair.a+1===pair.b;
+ $('pos').textContent=pad(p.a)+' → '+pad(p.b)+' コマ';
+ $('scrub').value=p.b;
+ const concerns=[];
+ if(!neighbor)concerns.push('離れたコマ');
+ if(p.same)concerns.push('同一画面');
+ if(!p.same&&p.near)concerns.push('肌の形が近い');
+ if(p.skin_wide)concerns.push('肌の色');
+ if(p.hair_wide)concerns.push('髪の色');
+ if(p.check_size)concerns.push('寸法を確認');
+ if([p.check_size,p.skin_wide,p.hair_wide].includes(null))concerns.push('一部未計測');
+ $('tip').textContent=concerns.join(' ・ ');
+ [...$('chart').children].forEach((n,i)=>n.classList.toggle('focus',neighbor&&i===byId(p)));
+ [...$('refs').querySelectorAll('button')].forEach((n,i)=>pressed(n,s.refs[i]===p));
+ for(const [id,i] of [['A',p.a],['B',p.b]]){
+    $('name'+id).textContent=(id==='A'?'前　':'後　')+pad(i)+' コマ';
+    $('time'+id).textContent=((i-1)/24).toFixed(3)+' 秒';
+ }
+ updateStats();
+ $('probe').textContent='絵や差分を指すと、同じ位置のRGB値を表示します。';
+ a=b=null;
+ try{
+   const data=await Promise.all([p.a,p.b].map(i=>pixels(s.keys[frame(i).picture-1])));
+   if(run!==serial)return;
+   [a,b]=data;message('');render();
+ }catch(e){if(run===serial)message('画面を読み込めません。最新版のブラウザーでお試しください。 '+e.message)}
+}
+function updateStats(){
+ const u=frame(pair.a),v=frame(pair.b);
+ const size=(key,title,note)=>{
+  const ratio=pair[key+'_change'];
+  return '<article><h3>'+title+'</h3><strong>'+str(u[key])+' → '+str(v[key])+' px</strong><small>'+
+    deltaPct(ratio)+'　'+note+'</small></article>';
+ };
+ const metric=(k,title)=>{
+   const delta=['r','g','b'].map(ch=>pair[k+'_d'+ch]);
+   return '<article><h3>'+title+'の変化率</h3><strong class="'+(pair[k+'_wide']?'hot':'')+'">'+pct(pair[k+'_fraction'])+'</strong>'+
+    '<small>共通 '+pair[k+'_px'].toLocaleString('ja-JP')+' px　'+pct(pair[k+'_coverage'])+'</small>'+
+    '<small>RGB差の中央値　'+rgb(delta)+'</small></article>';
+ };
+ $('stats').innerHTML=metric('skin','肌')+metric('hair','髪')+
+  size('face_px','肌の見える幅','耳を含む')+size('head_px','頭頂から顎まで','跳ね毛を除く');
+}
+function guides(ctx,f){
+ if(!toggle('guides')||f.face_px==null)return;
+ const hline=(y,x,x2)=>{ctx.moveTo(x,y);ctx.lineTo(x2,y)};
+ ctx.beginPath();
+ const x=f.left-x0,x2=f.right-x0,y=f.forehead-y0,y2=f.chin-y0;
+ ctx.rect(x,y,x2-x+1,y2-y+1);
+ if(f.crown!=null){const t=f.crown-y0;hline(t,x-20,x2+20);hline(y2,x-20,x2+20)}
+ ctx.lineWidth=4;ctx.strokeStyle='rgba(8,19,29,.8)';ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle='#9af9df';ctx.setLineDash([10,5]);ctx.stroke();
+}
+function render(){
+ if(!a||!b)return;
+ const gain=+$('gain').value,m=+$('mode').value,shape=m===3;
+ $('rawLabel').textContent='絶対差 × '+gain;
+ $('matLabel').textContent=['共通する色面','共通する肌','共通する髪','肌の輪郭'][m];
+ $('matHint').textContent=shape?'不一致 '+pct(pair.face_xor):'RGB の最大差';
+ const items=shape?[['#48bfdf','前だけ'],['#ff9250','後だけ'],['#a4b2be','共通の肌']]:
+    [['#4f9bd0','差が '+c.threshold+' 未満'],['#ffa242',c.threshold+' 以上'],['#070e17','対象外']];
+ $('legend').innerHTML=items.map(t=>'<span><i style="background:'+t[0]+'"></i>'+t[1]+'</span>').join('');
+ const surfaces=['a','b','diff','mat'].map(id=>{
+    const cv=$(id);cv.width=w;cv.height=h;const ctx=cv.getContext('2d');return {ctx,img:ctx.createImageData(w,h)}
+ });
+ const [A,B,D,M]=surfaces.map(t=>t.img.data);
+ for(let i=0,k=0,j=0;i<N;i++,k+=3,j+=4){
+   let peak=0;A[j+3]=B[j+3]=D[j+3]=M[j+3]=255;
+   for(let channel=0;channel<3;channel++){
+     const u=A[j+channel]=a[k+channel],v=B[j+channel]=b[k+channel];
+     const d=Math.abs(u-v);D[j+channel]=gain*d;peak=Math.max(peak,d)
+   }
+   const am=a[3*N+i],bm=b[3*N+i],tag=(am&3)&(bm&3);
+   let col=0x070e17;
+   if(shape){
+     const state=(am&4)+2*(bm&4);
+     col=state===4?0x48bfdf:state===8?0xff9250:state===12?0xa4b2be:col;
+   }else if(tag&&(!m||m===tag)){
+     col=peak<c.threshold?0x4f9bd0:0xffa242;
+   }
+   M[j]=col>>16;M[j+1]=(col>>8)&255;M[j+2]=col&255;
+ }
+ surfaces.forEach(({ctx,img},i)=>{ctx.putImageData(img,0,0);if(i<2)guides(ctx,frame(i===0?pair.a:pair.b))})
+}
+function sample(e){
+ if(!a||!b)return;
+ const rect=e.target.getBoundingClientRect();
+ const x=Math.floor((e.clientX-rect.left)*w/rect.width),y=Math.floor((e.clientY-rect.top)*h/rect.height);
+ if(x<0||x>=w||y<0||y>=h)return;
+ const i=x+y*w,k=i*3,tag=a[N*3+i]&b[N*3+i]&3;
+ const u=Array.from(a.slice(k,k+3)),v=Array.from(b.slice(k,k+3));
+ $('probe').textContent='画面 ('+(x+x0)+', '+(y+y0)+')　RGB ('+u.join(', ')+') → ('+v.join(', ')+')　変化量 ('+
+   rgb(v.map((z,j)=>z-u[j]))+')　'+['共通色面の外','肌','髪'][tag];
+}
+function explanation(){
+ const lines=[
+  '全画素の差は、同じ位置のRGBの絶対差を成分ごとに強調したものです。輪郭の二重線は、形や位置が変わっても出ます。元の画面は動かしていません。',
+  '色面の差では、両方で肌どうし、髪どうしが重なる画素を使います。肌は最大の連結領域、髪は中間色に限定し、境界から '+c.margin+' px と周囲3×3の成分幅が '+c.flat_range+' を超える点を除きます。黒は対象外です。',
+  '変化率は、共通部分のうちRGBいずれかの絶対差が '+c.threshold+' / 255 以上の割合です。RGB差の中央値は後から前を引いた各成分の中央値です。広い変化は '+pct(c.wide_fraction)+' 以上。色違いと断定せず元絵に戻って確かめます。',
+  '共通率の分母は各コマの測定領域の大きい方です。共通が '+c.min_pixels+' px 未満または '+pct(c.min_coverage)+' 未満なら未計測とし、グラフに斜線を出します。集計から同一画面と未計測を除きます。',
+  (c.skin_open?'首との細いつながりを除くため半径 '+c.skin_open+' px の正方形で肌の領域を絞っています。':'')+'顔幅は明るい肌の左右端の距離に1を足した値です。頭頂は髪色が1行に '+c.crown_rows[0]+' px 以上、'+c.crown_rows[1]+' 行続く先頭です。幅か高さが '+pct(c.size_fraction)+' 以上変われば寸法を確認します。向き、耳の隠れ、影でも値は変わります。輪郭の不一致率は両方の肌領域の和集合を分母にしています。',
+  '肌の形が近い組は、明るい肌の不一致率が '+pct(c.near_fraction)+' 以下の絵替わりです。このうち肌・髪とも測れた組を分母に、片方以上で広い変化を検出した組を数えています。目線や耳も見て、姿勢が本当に近いか確認してください。',
+  '1枚だけの変化は同じ画面の連続をまとめてから前・中・後の共通画素で調べます。同じ成分の中央値が両側で '+c.threshold+' 以上逆向きに変わり、差の和が ±'+(c.threshold/2)+' 以内なら中の絵を示します。数字はそれぞれの絵が始まるコマです。',
+  '「寸法の差」では変化率の絶対値を棒で示します。基準は前のコマです。増減の向きは棒の説明と下の数値で確認します。「次の寸法差」で幅か高さが基準を超えた組を順に選べます。形が動いても寸法が変わらない場合があります。',
+  '版を切り替えるとコマ位置を保ちます。左右キーで前後へ進みます。止めを飛ばしても比較相手は隣接コマです。検査領域は左・上・幅・高さの順で '+c.region.join(' / ')+' px です。'
+ ];
+ for(const text of lines){const elem=document.createElement('p');elem.textContent=text;$('how').append(elem)}
+ for(const shot of shots){
+    const p=document.createElement('p'),code=document.createElement('code');
+    code.textContent=shot.info.sha256;p.append(shot.info.label+'　SHA-256　',code);$('how').append(p)
+ }
+}
+shots.forEach(t=>btn($('tabs'),t.info.label,()=>setup(t,pair)));
+for(const id of ['sizes','colors'])$(id).onclick=()=>{
+ sizes=id==='sizes'; $('mode').value=sizes?'3':'0';pressed($('guides'),sizes);setup(s,pair)
+};
+$('scrub').min=first+1;$('scrub').max=last;
+$('scrub').oninput=()=>jump(+$('scrub').value-1);
+$('prev').onclick=()=>seek(-1);$('next').onclick=()=>seek(1);$('warn').onclick=()=>seek(1,true);
+for(const id of ['mode','gain'])$(id).onchange=render;
+for(const id of ['guides','zoom'])$(id).onclick=()=>{
+ pressed($(id),!toggle(id));$('pics').classList.toggle('large',toggle('zoom'));render()
+};
+for(const el of document.querySelectorAll('canvas')){
+ el.addEventListener('pointermove',sample);el.addEventListener('pointerdown',sample)
+}
+document.addEventListener('keydown',e=>{
+ if($('duo').open)return;
+ if(['SELECT','INPUT'].includes(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();seek(e.key==='ArrowRight'?1:-1)}
+});
+function enableComparison(){
+ const dialog=$('duo'), panels=['left','right'], sheets=new Map();
+ if(shots.length<2){$('duel').hidden=true;return}
+ let request=0,epoch=0,pending=false,current=first,lower=first,upper=last;
+ const signal=t=>$('duoStatus').textContent=t;
+ const film=side=>shots[+$(side+'Shot').value];
+ const key=(side,f)=>{const t=film(side);return t.keys[t.frames[f-first].picture-1]};
+ const number=f=>pad(f)+' コマ';
+ const stop=()=>{cancelAnimationFrame(request);request=0;$('play').textContent='再生'};
+ function draw(f){
+   if(pending||!dialog.open)return;
+   current=f;
+   $('round').textContent=number(f);
+   $('readhead').value=f;
+   for(const side of panels){
+     const t=film(side).frames[f-first];
+     const pixels=sheets.get(key(side,f));
+     $(side+'Picture').getContext('2d').putImageData(pixels,0,0);
+     $(side+'ID').textContent='絵 '+pad(t.picture)+'　'+((f-1)/24).toFixed(3)+' 秒';
+   }
+ }
+ function change(f){
+   if(pending)return;
+   stop();draw(Math.min(upper,Math.max(lower,f)));signal('停止中');
+ }
+ const playing=()=>{
+   if(pending)return;
+   if(request){stop();signal('停止中');return}
+   if(current===upper)draw(lower);
+   const step=1000/Number($('speed').value);
+   let due=performance.now()+step,late=0;
+   $('play').textContent='停止';
+   signal('再生中');
+   function tick(t){
+     if(!dialog.open)return;
+     if(t>=due){
+       if(current===upper&&!$('loop').checked){stop();signal('区間の終わり');return}
+       draw(current===upper?lower:current+1);
+       if(t-due>=step){
+         due=t+step;
+         signal('表示の遅れ '+(++late)+' 回　全コマを順に表示中');
+       }else due+=step;
+     }
+     request=requestAnimationFrame(tick);
+   }
+   request=requestAnimationFrame(tick);
+ };
+ function loading(state){
+   pending=state;
+   for(const id of ['play','readhead','advanceOne','backOne','inspectLeft','inspectRight'])$(id).disabled=state;
+ }
+ async function prepare(){
+   stop();loading(true);
+   const id=++epoch;
+   lower=+$('lo').value;upper=+$('hi').value;
+   if(!Number.isInteger(lower)||!Number.isInteger(upper)||lower<first||upper>last||lower>=upper){
+     signal('開始・終了を '+first+'〜'+last+' の範囲で、開始が先になるよう指定してください。');return
+   }
+   $('readhead').min=lower;$('readhead').max=upper;
+   const wanted=new Set();
+   for(const side of panels)for(let i=lower;i<=upper;i++)wanted.add(key(side,i));
+   for(const k of sheets.keys())if(!wanted.has(k))sheets.delete(k);
+   for(const side of panels){$(side+'Picture').width=w;$(side+'Picture').height=h;$(side+'ID').textContent=''}
+   signal('読み込み中');
+   try{
+     for(const k of wanted){
+       if(sheets.has(k))continue;
+       const rgb=await pixels(k);
+       if(id!==epoch)return;
+       const src=new ImageData(w,h),out=src.data;
+       for(let i=0,j=0;i<N*3;i+=3,j+=4){
+         out[j]=rgb[i];out[j+1]=rgb[i+1];out[j+2]=rgb[i+2];out[j+3]=255;
+       }
+       sheets.set(k,src);
+     }
+     if(id!==epoch)return;
+     loading(false);
+     change(current);
+     signal('準備完了　'+number(lower)+' 〜 '+number(upper));
+   }catch(e){if(id===epoch)signal('読み込みに失敗しました。短い区間に絞ってください。 '+e.message)}
+ }
+ for(const side of panels){
+   shots.forEach((shot,i)=>$(side+'Shot').add(new Option(shot.info.label,String(i))));
+   $(side+'Shot').onchange=prepare;
+   const cap=side[0].toUpperCase()+side.slice(1);
+   $('inspect'+cap).onclick=()=>{
+     const b=Math.max(first+1,current),t=film(side);
+     dialog.close();setup(t,{a:b-1,b});
+   };
+ }
+ for(const id of ['lo','hi']){
+   $(id).min=first;$(id).max=last;$(id).onchange=prepare;
+ }
+ $('lo').value=first;$('hi').value=last;
+ $('rangeAll').onclick=()=>{$('lo').value=first;$('hi').value=last;current=first;prepare()};
+ $('readhead').oninput=()=>change(+$('readhead').value);
+ $('backOne').onclick=()=>change(current-1);
+ $('advanceOne').onclick=()=>change(current+1);
+ $('play').onclick=playing;
+ $('speed').onchange=()=>{if(request){stop();playing()}};
+ dialog.onkeydown=e=>{
+   if(['SELECT','INPUT'].includes(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(['ArrowLeft','ArrowRight'].includes(e.key)){
+     e.preventDefault();change(current+(e.key==='ArrowRight'?1:-1))
+   }
+ };
+ $('duel').onclick=()=>{
+   $('leftShot').value=String(shots.indexOf(s));
+   if(!$('rightShot').dataset.opened||film('right')===s)$('rightShot').value=s===shots[0]?'1':'0';
+   $('rightShot').dataset.opened='yes';
+   current=pair.b;dialog.showModal();prepare();
+ };
+ $('duoClose').onclick=()=>dialog.close();
+ dialog.onclose=()=>{
+   stop();epoch++;sheets.clear();
+   for(const side of panels)$(side+'Picture').width=1;
+ };
+}
+enableComparison();
+
+explanation();
+const url=new URLSearchParams(location.hash.slice(1));
+const index=Number(url.get('v')||1)-1,num=Number(url.get('f'));
+setup(shots[index]||s,Number.isInteger(num)&&num>first&&num<=last?{a:num-1,b:num}:null);
+</script>
+</html>

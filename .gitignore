@@ -1,0 +1,20 @@
+# Public material is allow-listed. Keep all project footage outside this checkout.
+*
+!/.gitignore
+!/README.md
+!/reports/
+!/reports/*.md
+!/skills/
+!/skills/tv-anime-24fps/
+!/skills/tv-anime-24fps/SKILL.md
+!/skills/tv-anime-24fps/references/
+!/skills/tv-anime-24fps/references/*.md
+!/skills/tv-anime-24fps/scripts/
+!/skills/tv-anime-24fps/scripts/*.py
+!/skills/tv-anime-24fps/scripts/palette.cpp
+!/skills/tv-anime-24fps/assets/
+!/skills/tv-anime-24fps/assets/inspect-pairs.html
+!/skills/tv-anime-24fps/assets/cut.json
+!/skills/tv-anime-24fps/assets/pairs-face.json
+!/skills/tv-anime-24fps/assets/example/
+!/skills/tv-anime-24fps/assets/example/stage.json
